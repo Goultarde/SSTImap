@@ -12,7 +12,9 @@ Sometimes, appropriate Content-Type header is required by the server.""",
             "Vladislav Korchagin @vladko312 https://github.com/vladko312",
         ],
         "Options": [
-            "keep_blank_values=True - keep empty values (e.g. in a=&b=5, param 'a' will not be removed)"
+            "keep_blank_values=True - keep empty values (e.g. in a=&b=5, param 'a' will not be removed)",
+            "urlencode_injection=0 - URL-encode only the injected payload this many times before form encoding "
+            "(use 1 when injecting into a URL stored in a form value)"
         ],
     }
 
@@ -35,7 +37,20 @@ Sometimes, appropriate Content-Type header is required by the server.""",
     def get_params(self):
         return deepcopy(self.params)
 
+    def _encode_injection(self, injection):
+        rounds = self.args.get("module_params", {}).get("urlencode_injection", 0)
+        try:
+            rounds = int(rounds)
+        except (TypeError, ValueError):
+            raise ValueError("Form option 'urlencode_injection' must be a non-negative integer")
+        if rounds < 0:
+            raise ValueError("Form option 'urlencode_injection' must be a non-negative integer")
+        for _ in range(rounds):
+            injection = parse.quote(injection, safe="")
+        return injection
+
     def inject(self, injection, inj):
+        injection = self._encode_injection(injection)
         params = deepcopy(self.params)
         if inj.get('part') == 'param':
             old_value = params[inj.get('param')]
