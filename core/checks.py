@@ -2,6 +2,7 @@ import datetime
 import hashlib
 import json
 import os
+import tempfile
 from urllib import parse
 import socket
 
@@ -33,12 +34,18 @@ def _session_path(args):
 
 def _save_session(plugin, args):
     path = _session_path(args)
+    fd, temporary_path = tempfile.mkstemp(prefix=".session_", suffix=".tmp", dir=config.base_path)
+    os.close(fd)
     try:
-        plugin.save_vuln(path)
-        os.chmod(path, 0o600)
+        plugin.save_vuln(temporary_path)
+        os.chmod(temporary_path, 0o600)
+        os.replace(temporary_path, path)
         log.log(21, f"Cached vulnerability: {path}")
     except Exception as e:
         log.log(22, f"Error occurred while caching vulnerability:\n{repr(e)}")
+    finally:
+        if os.path.exists(temporary_path):
+            os.remove(temporary_path)
 
 
 def _load_session(args):
@@ -56,6 +63,9 @@ def _load_session(args):
             log.log(21, f"Loaded cached vulnerability: {path}")
             restored.channel.args["load_vuln"] = None
             return restored
+    except json.JSONDecodeError:
+        os.remove(path)
+        log.log(22, f"Invalid vulnerability cache removed: {path}")
     except Exception as e:
         log.log(22, f"Error occurred while loading vulnerability cache:\n{repr(e)}")
 

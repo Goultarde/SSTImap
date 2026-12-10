@@ -66,15 +66,6 @@ class DataType(object):
         self.tag = tag
 
     def _compact(self):
-        args2 = self.args.copy()
-        args2.update({
-            "loaded_urls": list(args2["loaded_urls"]),
-            "loaded_forms": list(args2["loaded_forms"]),
-            "target_urls": list(args2["target_urls"]),
-            "target_forms": list(args2["target_forms"]),
-            "crawled_forms": list(args2.get("crawled_forms", [])),
-            "crawled_urls": list(args2.get("crawled_urls", [])),
-        })
         data = {
             "params": self.params,
             "data_type": self.data_type
