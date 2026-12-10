@@ -315,6 +315,7 @@ def check_template_injection(channel, current_plugin=None):
         log.log(22, "Tested parameters appear to be not injectable.")
         return current_plugin
     print_injection_summary(channel)
+    _save_session(current_plugin, channel.args)
     if not any(f for f, v in channel.args.items() if f in ('os_cmd', 'os_shell', 'upload', 'download', 'tpl_shell',
                                                            'tpl_code', 'bind_shell', 'reverse_shell', 'eval_shell',
                                                            'eval_code', 'interactive', 'save_vuln') and v):
@@ -570,7 +571,6 @@ def scan_website(args):
             channel = Channel(url_args)
             result = check_template_injection(channel)
             if channel.data.get('engine'):
-                _save_session(result, url_args)
                 return result, channel  # TODO: save vulnerabilities
     else:
         for form in forms:
@@ -585,6 +585,5 @@ def scan_website(args):
             channel = Channel(url_args)
             result = check_template_injection(channel)
             if channel.data.get('engine'):
-                _save_session(result, url_args)
                 return result, channel  # TODO: save vulnerabilities
     return None, None
