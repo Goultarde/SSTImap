@@ -1,6 +1,22 @@
 SSTImap
 ======
 
+## Installation
+
+Install the latest version from GitHub with `uv`:
+
+```bash
+uv tool install git+https://github.com/Goultarde/SSTImap.git
+```
+
+Or with `pipx`:
+
+```bash
+pipx install git+https://github.com/Goultarde/SSTImap.git
+```
+
+The command is then available as `sstimap`.
+
 [![Version 1.4](https://img.shields.io/badge/version-1.4-green.svg?logo=github)](https://github.com/vladko312/sstimap)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg?logo=python)](https://www.python.org/downloads/release/python-3140/)
 [![Python 3.6](https://img.shields.io/badge/python-3.6+-yellow.svg?logo=python)](https://www.python.org/downloads/release/python-360/)

@@ -1,6 +1,6 @@
 import os
-import sys
 import json
+from pathlib import Path
 
 
 version = '1.4.0'
@@ -47,7 +47,11 @@ defaults = {
 config = {}
 user_config = {}
 
-with open(f"{sys.path[0]}/config.json", 'r') as stream:
+config_path = Path(__file__).resolve().parents[1] / "config.json"
+if not config_path.is_file():
+    config_path = Path(__file__).with_name("config.json")
+
+with open(config_path, 'r') as stream:
     try:
         config = json.load(stream)
     except json.JSONDecodeError as e:

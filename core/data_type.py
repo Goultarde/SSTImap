@@ -4,6 +4,7 @@ from utils import config
 from utils.loggers import log
 import importlib
 import os
+from pathlib import Path
 
 loaded_data_types = {}
 loaded_data_types_by_categories = {}
@@ -12,10 +13,11 @@ failed_data_types = []
 
 def load_data_types():
     importlib.invalidate_caches()
-    groups = os.scandir(f"{sys.path[0]}/data_types")
+    data_types_path = Path(__file__).resolve().parents[1] / "data_types"
+    groups = os.scandir(data_types_path)
     groups = filter(lambda x: x.is_dir(), groups)
     for g in groups:
-        modules = os.scandir(f"{sys.path[0]}/data_types/{g.name}")
+        modules = os.scandir(data_types_path / g.name)
         modules = filter(lambda x: (x.name.endswith(".py") and not x.name.startswith("_")), modules)
         for m in modules:
             try:

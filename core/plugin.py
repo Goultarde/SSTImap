@@ -13,6 +13,7 @@ import sys
 import importlib
 import os
 import json
+from pathlib import Path
 
 loaded_plugins = {}
 failed_plugins = []
@@ -20,10 +21,11 @@ failed_plugins = []
 
 def load_plugins():
     importlib.invalidate_caches()
-    groups = os.scandir(f"{sys.path[0]}/plugins")
+    plugins_path = Path(__file__).resolve().parents[1] / "plugins"
+    groups = os.scandir(plugins_path)
     groups = filter(lambda x: x.is_dir(), groups)
     for g in groups:
-        modules = os.scandir(f"{sys.path[0]}/plugins/{g.name}")
+        modules = os.scandir(plugins_path / g.name)
         modules = filter(lambda x: (x.name.endswith(".py") and not x.name.startswith("_")), modules)
         for m in modules:
             try:
