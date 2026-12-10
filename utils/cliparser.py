@@ -41,6 +41,8 @@ target.add_argument("--load-forms", dest="load_forms", help="File or directory t
 target.add_argument("--load-vuln", dest="load_vuln", help="File or directory to load vulnerability from "
                                                           "(use '-' for STDIN)")
 target.add_argument("--save-vuln", dest="save_vuln", help="File or directory to save detected vulnerability to")
+target.add_argument("--flush-session", action="store_const", const=True, dest="flush_session",
+                    help="Delete the cached vulnerability for the target and scan again")
 
 request = parser.add_argument_group(title="request", description="These options can specify how to connect to the "
                                                                  "target URL and add possible attack vectors")

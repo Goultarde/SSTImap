@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import json
 import os
 from urllib import parse
@@ -13,6 +14,50 @@ from utils.crawler import crawl, find_forms
 from core.channel import Channel
 from core.matcher import profile
 from utils.strings import formatters
+from utils import config
+
+
+def _session_key(args):
+    keys = ('url', 'data', 'data_type', 'module_params', 'headers', 'cookies', 'method', 'marker',
+            'injection_points', 'level', 'force_level', 'engine', 'technique', 'boolean_regex_ok',
+            'boolean_regex_err', 'boolean_match', 'boolean_match_min', 'boolean_fuzzy', 'boolean_samples',
+            'time_based_blind_delay', 'time_based_verify_blind_delay', 'legacy', 'generic')
+    values = {key: args.get(key) for key in keys}
+    encoded = json.dumps(values, sort_keys=True, default=str).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _session_path(args):
+    return os.path.join(config.base_path, f"session_{_session_key(args)}.json")
+
+
+def _save_session(plugin, args):
+    path = _session_path(args)
+    try:
+        plugin.save_vuln(path)
+        os.chmod(path, 0o600)
+        log.log(21, f"Cached vulnerability: {path}")
+    except Exception as e:
+        log.log(22, f"Error occurred while caching vulnerability:\n{repr(e)}")
+
+
+def _load_session(args):
+    path = _session_path(args)
+    if args.get('flush_session'):
+        if os.path.isfile(path):
+            os.remove(path)
+            log.log(21, f"Flushed vulnerability cache: {path}")
+        return
+    if not os.path.isfile(path):
+        return
+    try:
+        restored = restore_vuln(path, args)
+        if restored:
+            log.log(21, f"Loaded cached vulnerability: {path}")
+            restored.channel.args["load_vuln"] = None
+            return restored
+    except Exception as e:
+        log.log(22, f"Error occurred while loading vulnerability cache:\n{repr(e)}")
 
 
 def module_info(line):
@@ -440,6 +485,10 @@ def scan_website(args):
                 return restored, restored.channel
         except Exception as e:
             log.log(22, f"Error occurred while loading vulnerability from file:\n{repr(e)}")
+    cached = _load_session(args)
+    if cached:
+        check_template_injection(cached.channel, current_plugin=cached)
+        return cached, cached.channel
     urls = set()
     forms = set()
     single_url = args.get('url', None)
@@ -521,6 +570,7 @@ def scan_website(args):
             channel = Channel(url_args)
             result = check_template_injection(channel)
             if channel.data.get('engine'):
+                _save_session(result, url_args)
                 return result, channel  # TODO: save vulnerabilities
     else:
         for form in forms:
@@ -535,5 +585,6 @@ def scan_website(args):
             channel = Channel(url_args)
             result = check_template_injection(channel)
             if channel.data.get('engine'):
+                _save_session(result, url_args)
                 return result, channel  # TODO: save vulnerabilities
     return None, None
