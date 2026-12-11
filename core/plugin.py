@@ -63,9 +63,7 @@ def _recursive_update(d, u):
     return d
 
 
-def restore_vuln(path, args):
-    with open(path, "r") as file:
-        data = json.load(file)
+def restore_vuln_data(data, args):
     recreate = False
     cur_plugin = None
     if not recreate:
@@ -98,6 +96,20 @@ def restore_vuln(path, args):
         log.log(22, 'Unable to load the vulnerability')
         return
     return restored
+
+
+def restore_vuln(path, args):
+    with open(path, "r") as file:
+        data = json.load(file)
+    if isinstance(data, dict) and "vulnerabilities" in data:
+        for vulnerability in data["vulnerabilities"]:
+            if args.get("engine") and vulnerability.get("plugin", "").lower() not in args["engine"].lower().replace("-", "_"):
+                continue
+            restored = restore_vuln_data(vulnerability, args)
+            if restored:
+                return restored
+        return
+    return restore_vuln_data(data, args)
 
 
 class Plugin(object):

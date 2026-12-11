@@ -6,7 +6,7 @@ import tempfile
 from urllib import parse
 import socket
 
-from core.plugin import restore_vuln
+from core.plugin import restore_vuln, restore_vuln_data
 from utils.loggers import log
 from core.clis import Shell, MultilineShell
 from core.tcpserver import TcpServer
@@ -35,7 +35,18 @@ def _save_session(plugin, args):
     fd, temporary_path = tempfile.mkstemp(prefix=".session_", suffix=".tmp", dir=config.base_path)
     os.close(fd)
     try:
-        plugin.save_vuln(temporary_path)
+        data = plugin._compact()
+        vulnerabilities = []
+        if os.path.isfile(path):
+            with open(path, "r") as file:
+                previous = json.load(file)
+            vulnerabilities = previous.get("vulnerabilities", [previous])
+        vulnerabilities = [item for item in vulnerabilities
+                           if (item.get("plugin"), item.get("channel", {}).get("injs")) !=
+                           (data.get("plugin"), data.get("channel", {}).get("injs"))]
+        vulnerabilities.append(data)
+        with open(temporary_path, "w") as file:
+            json.dump({"version": 1, "vulnerabilities": vulnerabilities}, file, indent=4)
         os.chmod(temporary_path, 0o600)
         os.replace(temporary_path, path)
         log.log(21, f"Cached vulnerability: {path}")
@@ -58,11 +69,17 @@ def _load_session(args):
     if not os.path.isfile(path):
         return
     try:
-        restored = restore_vuln(path, args)
-        if restored:
-            log.log(21, f"Loaded cached vulnerability: {path}")
-            restored.channel.args["load_vuln"] = None
-            return restored
+        with open(path, "r") as file:
+            session = json.load(file)
+        vulnerabilities = session.get("vulnerabilities", [session])
+        for data in vulnerabilities:
+            if args.get("engine") and data.get("plugin", "").lower() not in args["engine"].lower().replace("-", "_"):
+                continue
+            restored = restore_vuln_data(data, args)
+            if restored:
+                log.log(21, f"Loaded cached vulnerability: {path}")
+                restored.channel.args["load_vuln"] = None
+                return restored
     except json.JSONDecodeError:
         os.remove(path)
         log.log(22, f"Invalid vulnerability cache removed: {path}")
