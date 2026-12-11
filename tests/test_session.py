@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from pathlib import Path
 
-from core.checks import _load_session, _save_session, _session_key
+from core.checks import (_load_session, _save_session, _session_engine_matches,
+                         _session_key, check_ruleset, get_ruleset)
 from data_types.http.form import Form
 
 
@@ -17,6 +18,21 @@ class SessionCacheKeyTests(unittest.TestCase):
         self.assertEqual(_session_key(args), _session_key(dict(args, engine="java/jinja2", technique="R")))
         changed = dict(args, url="https://other.example.test/?q=*")
         self.assertNotEqual(_session_key(args), _session_key(changed))
+
+    def test_bare_language_matches_plugin_and_cache(self):
+        plugin = {"plugin": "Freemarker", "group": "java", "language": "java"}
+
+        self.assertTrue(_session_engine_matches(plugin, "java"))
+        self.assertTrue(_session_engine_matches(plugin, "java:*"))
+        self.assertFalse(_session_engine_matches(plugin, "python"))
+
+    def test_default_wildcard_still_matches_plugins(self):
+        plugin = type("Plugin", (), {
+            "plugin": "Freemarker", "group": "java", "language": "java",
+            "legacy_plugin": False, "generic_plugin": False,
+        })()
+
+        self.assertTrue(check_ruleset(get_ruleset("*"), plugin, False, False))
 
     def test_form_cache_compacts_cli_arguments(self):
         form = Form({"module_params": {}}, "*")
@@ -65,8 +81,8 @@ class SessionCacheKeyTests(unittest.TestCase):
                 args = {"url": "https://example.test"}
                 path = Path(checks._session_path(args))
                 path.write_text(json.dumps({"vulnerabilities": [
-                    {"plugin": "First", "group": "generic"},
-                    {"plugin": "Java_EL_generic", "group": "generic"},
+                    {"plugin": "First", "group": "generic", "language": ""},
+                    {"plugin": "Java_EL_generic", "group": "generic", "language": "java:script"},
                 ]}))
                 restore = lambda data, _: SimpleNamespace(
                     plugin=data["plugin"], channel=SimpleNamespace(args={}))

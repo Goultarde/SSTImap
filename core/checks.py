@@ -30,6 +30,26 @@ def _session_path(args):
     return os.path.join(config.base_path, f"session_{_session_key(args)}.json")
 
 
+def _session_engine_matches(data, engine):
+    plugin = data.get("plugin", "").lower().replace("-", "_")
+    language_parts = data.get("language", "").lower().replace("-", "_").split(":")
+    group = data.get("group", "").lower().replace("-", "_")
+    for rule in get_ruleset(engine):
+        if rule.get("bare"):
+            if rule["language"] not in (plugin, language_parts[0]):
+                continue
+        elif rule["engine"] not in ("*", plugin):
+            continue
+        if rule["group"] not in ("*", group):
+            continue
+        if rule["language"] not in ("*", language_parts[0]):
+            continue
+        if rule["language_variant"] not in ("*", language_parts[1] if len(language_parts) > 1 else ""):
+            continue
+        return True
+    return False
+
+
 def _save_session(plugin, args):
     path = _session_path(args)
     fd, temporary_path = tempfile.mkstemp(prefix=".session_", suffix=".tmp", dir=config.base_path)
@@ -76,7 +96,7 @@ def _load_session(args):
             session = json.load(file)
         vulnerabilities = session.get("vulnerabilities", [session])
         for data in vulnerabilities:
-            if args.get("engine") and data.get("plugin", "").lower() not in args["engine"].lower().replace("-", "_"):
+            if args.get("engine") and not _session_engine_matches(data, args["engine"]):
                 continue
             restored = restore_vuln_data(data, args)
             if restored:
@@ -212,15 +232,22 @@ def get_ruleset(engine_str):
         ruleset.append({
             "engine": engine[-1].lower().replace('-', '_') if engine[-1] else "*",
             "group": engine[0].lower().replace('-', '_') if len(engine) > 1 and engine[0] else "*",
-            "language": rule[0].lower().replace('-', '_') if len(rule) > 1 and rule[0] else "*",
+            "language": (rule[0].lower().replace('-', '_') if len(rule) > 1 and rule[0]
+                         else engine[-1].lower().replace('-', '_')),
             "language_variant": rule[1].lower().replace('-', '_') if len(rule) > 2 and rule[1] else "*",
+            "bare": len(rule) == 1 and engine[-1] != "*",
         })
     return ruleset
 
 
 def check_ruleset(ruleset, engine, legacy, generic):
     for rule in ruleset:
-        if rule["engine"] not in ["*", engine.plugin.lower().replace('-', '_')]:
+        plugin = engine.plugin.lower().replace('-', '_')
+        language = engine.language.split(":")[0].lower().replace('-', '_')
+        if rule.get("bare"):
+            if rule["language"] not in [plugin, language]:
+                continue
+        elif rule["engine"] not in ["*", plugin]:
             continue
         if rule["group"] not in ["*", engine.group.lower().replace('-', '_')]:
             continue
