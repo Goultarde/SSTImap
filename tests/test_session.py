@@ -9,6 +9,7 @@ class SessionCacheKeyTests(unittest.TestCase):
         args = {"url": "https://example.test/?q=*", "data": [], "headers": [], "cookies": []}
 
         self.assertEqual(_session_key(args), _session_key(dict(args)))
+        self.assertEqual(_session_key(args), _session_key(dict(args, engine="java/jinja2", technique="R")))
         changed = dict(args, url="https://other.example.test/?q=*")
         self.assertNotEqual(_session_key(args), _session_key(changed))
 

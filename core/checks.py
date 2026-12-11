@@ -20,9 +20,7 @@ from utils import config
 
 def _session_key(args):
     keys = ('url', 'data', 'data_type', 'module_params', 'headers', 'cookies', 'method', 'marker',
-            'injection_points', 'level', 'force_level', 'engine', 'technique', 'boolean_regex_ok',
-            'boolean_regex_err', 'boolean_match', 'boolean_match_min', 'boolean_fuzzy', 'boolean_samples',
-            'time_based_blind_delay', 'time_based_verify_blind_delay', 'legacy', 'generic')
+            'injection_points')
     values = {key: args.get(key) for key in keys}
     encoded = json.dumps(values, sort_keys=True, default=str).encode()
     return hashlib.sha256(encoded).hexdigest()
@@ -54,6 +52,8 @@ def _load_session(args):
         if os.path.isfile(path):
             os.remove(path)
             log.log(21, f"Flushed vulnerability cache: {path}")
+        return
+    if args.get('fresh_scan'):
         return
     if not os.path.isfile(path):
         return
@@ -496,10 +496,6 @@ def scan_website(args):
                 return restored, restored.channel
         except Exception as e:
             log.log(22, f"Error occurred while loading vulnerability from file:\n{repr(e)}")
-    cached = _load_session(args)
-    if cached:
-        check_template_injection(cached.channel, current_plugin=cached)
-        return cached, cached.channel
     urls = set()
     forms = set()
     single_url = args.get('url', None)
@@ -578,6 +574,10 @@ def scan_website(args):
             log.log(27, f'Scanning url: {url}')
             url_args = args.copy()
             url_args['url'] = url
+            cached = _load_session(url_args)
+            if cached:
+                check_template_injection(cached.channel, current_plugin=cached)
+                return cached, cached.channel
             channel = Channel(url_args)
             result = check_template_injection(channel)
             if channel.data.get('engine'):
@@ -592,6 +592,10 @@ def scan_website(args):
             url_args['data'] = []
             if form[1].upper() != "GET" and form[2] != "":
                 url_args['data'] = [form[2]]
+            cached = _load_session(url_args)
+            if cached:
+                check_template_injection(cached.channel, current_plugin=cached)
+                return cached, cached.channel
             channel = Channel(url_args)
             result = check_template_injection(channel)
             if channel.data.get('engine'):

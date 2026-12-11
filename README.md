@@ -18,8 +18,9 @@ pipx install git+https://github.com/Goultarde/SSTImap.git
 The command is then available as `sstimap`.
 
 Detected vulnerabilities are cached in `~/.sstimap/` and reused for the same
-target and detection options. Use `--flush-session` to delete the matching
-cache and force a fresh scan.
+target request, even when detection options change. Use `--flush-session` to delete the matching
+cache and force a fresh scan. Use `--fresh-scan` to ignore the cache once
+without deleting it.
 
 [![Version 1.4](https://img.shields.io/badge/version-1.4-green.svg?logo=github)](https://github.com/vladko312/sstimap)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg?logo=python)](https://www.python.org/downloads/release/python-3140/)
