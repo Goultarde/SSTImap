@@ -1,6 +1,8 @@
 import unittest
 import json
 import tempfile
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
 from core.checks import _load_session, _save_session, _session_key
@@ -51,6 +53,43 @@ class SessionCacheKeyTests(unittest.TestCase):
                     "plugin": "Recovered", "channel": {"injs": []}}})()
                 _save_session(plugin, args)
                 self.assertEqual(len(json.loads(path.read_text())["vulnerabilities"]), 1)
+            finally:
+                checks.config.base_path = old_base_path
+
+    def test_load_selects_requested_engine_or_first_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            import core.checks as checks
+            old_base_path = checks.config.base_path
+            checks.config.base_path = directory
+            try:
+                args = {"url": "https://example.test"}
+                path = Path(checks._session_path(args))
+                path.write_text(json.dumps({"vulnerabilities": [
+                    {"plugin": "First", "group": "generic"},
+                    {"plugin": "Java_EL_generic", "group": "generic"},
+                ]}))
+                restore = lambda data, _: SimpleNamespace(
+                    plugin=data["plugin"], channel=SimpleNamespace(args={}))
+                with patch.object(checks, "restore_vuln_data", side_effect=restore):
+                    self.assertEqual(checks._load_session(args).plugin, "First")
+                    filtered = dict(args, engine="java:generic/java_el_generic")
+                    self.assertEqual(checks._load_session(filtered).plugin, "Java_EL_generic")
+            finally:
+                checks.config.base_path = old_base_path
+
+    def test_fresh_scan_ignores_and_flush_session_removes_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            import core.checks as checks
+            old_base_path = checks.config.base_path
+            checks.config.base_path = directory
+            try:
+                args = {"url": "https://example.test"}
+                path = Path(checks._session_path(args))
+                path.write_text("{}")
+                self.assertIsNone(checks._load_session(dict(args, fresh_scan=True)))
+                self.assertTrue(path.exists())
+                self.assertIsNone(checks._load_session(dict(args, flush_session=True)))
+                self.assertFalse(path.exists())
             finally:
                 checks.config.base_path = old_base_path
 
