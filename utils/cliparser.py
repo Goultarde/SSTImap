@@ -119,7 +119,7 @@ detection.add_argument("--verify-blind-delay", dest="time_based_verify_blind_del
                        help="Delay to verify and exploit time-based blind injection (Default: 30 seconds)")
 detection.add_argument("--legacy", dest="legacy", action="store_const", const=True,
                        help="Include old payloads, that no longer work with newer versions of the engines")
-detection.add_argument("--generic", dest="generic", action="store_const", const=False,
+detection.add_argument("--generic", dest="generic", action="store_const", const=True,
                        help="Try dedicated payloads for generic engines, detecting more context.")
 detection.add_argument("--run", dest="run", action="store_const", const=True,
                        help="Run detection at the start of SSTImap in interactive mode.")
