@@ -38,9 +38,12 @@ def _save_session(plugin, args):
         data = plugin._compact()
         vulnerabilities = []
         if os.path.isfile(path):
-            with open(path, "r") as file:
-                previous = json.load(file)
-            vulnerabilities = previous.get("vulnerabilities", [previous])
+            try:
+                with open(path, "r") as file:
+                    previous = json.load(file)
+                vulnerabilities = previous.get("vulnerabilities", [previous])
+            except json.JSONDecodeError:
+                log.log(22, f"Replacing invalid vulnerability cache: {path}")
         vulnerabilities = [item for item in vulnerabilities
                            if (item.get("plugin"), item.get("channel", {}).get("injs")) !=
                            (data.get("plugin"), data.get("channel", {}).get("injs"))]

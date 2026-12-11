@@ -38,6 +38,22 @@ class SessionCacheKeyTests(unittest.TestCase):
             finally:
                 checks.config.base_path = old_base_path
 
+    def test_invalid_session_is_replaced_on_save(self):
+        with tempfile.TemporaryDirectory() as directory:
+            import core.checks as checks
+            old_base_path = checks.config.base_path
+            checks.config.base_path = directory
+            try:
+                args = {"url": "https://example.test"}
+                path = Path(checks._session_path(args))
+                path.write_text("")
+                plugin = type("Plugin", (), {"_compact": lambda self: {
+                    "plugin": "Recovered", "channel": {"injs": []}}})()
+                _save_session(plugin, args)
+                self.assertEqual(len(json.loads(path.read_text())["vulnerabilities"]), 1)
+            finally:
+                checks.config.base_path = old_base_path
+
 
 if __name__ == "__main__":
     unittest.main()

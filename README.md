@@ -322,7 +322,7 @@ If you plan to contribute something big from this list, inform me to avoid worki
 - [ ] Modules for more customisable requests (second order, reset, non-HTTP)
 - [ ] Payload processing scripts
 - [ ] Better config functionality
-- [ ] Saving found vulnerabilities
+- [x] Saving and resuming found vulnerabilities
 - [ ] Reports in HTML or other format
 - [ ] Multiline language evaluation?
 - [ ] Avoid platform dependency in payloads
